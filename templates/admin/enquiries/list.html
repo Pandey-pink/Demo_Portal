@@ -1,0 +1,690 @@
+{% extends 'admin/base.html' %}
+
+{% block admin_title %}Business Enquiries{% endblock %}
+{% block page_title %}Business Enquiries{% endblock %}
+
+{% block admin_content %}
+<!-- Stats Cards (4 per row, Responsive, Compact) -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_enquiries }}</div>
+                    <div class="stat-label">Total Enquiries</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-warning">
+            <div class="stat-card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-envelope-open"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ open_enquiries }}</div>
+                    <div class="stat-label">Open</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-info">
+            <div class="stat-card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-spinner"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ in_progress_enquiries }}</div>
+                    <div class="stat-label">In Progress</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-success">
+            <div class="stat-card-body">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ answered_enquiries }}</div>
+                    <div class="stat-label">Answered</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Card -->
+<div class="admin-card">
+    <div class="admin-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="admin-card-title mb-0">
+            Business Enquiries Management
+        </h2>
+    </div>
+    <div class="admin-card-body">
+        <!-- Search and Filter -->
+        <form method="get" class="row g-3 mb-4">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control form-control-filter" 
+                       placeholder="Search enquiries..." value="{{ search }}">
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-filter">
+                    <option value="">All Status</option>
+                    <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Open</option>
+                    <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                    <option value="answered" {% if status_filter == 'answered' %}selected{% endif %}>Answered</option>
+                    <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Closed</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="priority" class="form-select form-select-filter">
+                    <option value="">All Priority</option>
+                    <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+                    <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+                    <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+                    <option value="urgent" {% if priority_filter == 'urgent' %}selected{% endif %}>Urgent</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="sort" class="form-select form-select-filter">
+                    <option value="-created_at" {% if sort_by == '-created_at' %}selected{% endif %}>Newest First</option>
+                    <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Oldest First</option>
+                    <option value="-priority" {% if sort_by == '-priority' %}selected{% endif %}>High Priority First</option>
+                    <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Low Priority First</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-search"></i> Search
+                </button>
+                {% if search or status_filter or priority_filter %}
+                    <a href="{% url 'core:admin_enquiries' %}" class="btn btn-outline-secondary w-100 mt-2">
+                        <i class="fas fa-times"></i> Clear
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- Enquiries Cards -->
+        {% if enquiries %}
+            <div class="row g-3">
+                {% for enquiry in enquiries %}
+                    <div class="col-12">
+                        <div class="enquiry-card">
+                            <div class="enquiry-card-header">
+                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                    <div class="enquiry-info">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="enquiry-id-badge">{{ enquiry.enquiry_id }}</span>
+                                            {% if enquiry.status == 'open' %}
+                                                <span class="badge bg-warning">Open</span>
+                                            {% elif enquiry.status == 'in_progress' %}
+                                                <span class="badge bg-info">In Progress</span>
+                                            {% elif enquiry.status == 'answered' %}
+                                                <span class="badge bg-success">Answered</span>
+                                            {% elif enquiry.status == 'closed' %}
+                                                <span class="badge bg-secondary">Closed</span>
+                                            {% endif %}
+                                            {% if enquiry.priority == 'urgent' %}
+                                                <span class="badge bg-danger"><i class="fas fa-exclamation-circle me-1"></i>Urgent</span>
+                                            {% elif enquiry.priority == 'high' %}
+                                                <span class="badge bg-warning"><i class="fas fa-arrow-up me-1"></i>High</span>
+                                            {% elif enquiry.priority == 'medium' %}
+                                                <span class="badge bg-info">Medium</span>
+                                            {% elif enquiry.priority == 'low' %}
+                                                <span class="badge bg-secondary">Low</span>
+                                            {% endif %}
+                                        </div>
+                                        <h5 class="enquiry-subject mb-1">{{ enquiry.subject|default:"No Subject" }}</h5>
+                                        <div class="enquiry-meta">
+                                            <span><i class="fas fa-user me-1"></i>{{ enquiry.first_name }} {{ enquiry.last_name }}</span>
+                                            <span class="mx-2">•</span>
+                                            <span><i class="fas fa-envelope me-1"></i>{{ enquiry.business_email }}</span>
+                                            {% if enquiry.organization %}
+                                                <span class="mx-2">•</span>
+                                                <span><i class="fas fa-building me-1"></i>{{ enquiry.organization }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="enquiry-actions">
+                                        <small class="text-muted d-block mb-2">{{ enquiry.created_at|date:"M d, Y" }} at {{ enquiry.created_at|time:"h:i A" }}</small>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{% url 'core:admin_enquiry_detail' enquiry.id %}" 
+                                               class="btn btn-outline-primary" title="View Details">
+                                                <i class="fas fa-eye me-1"></i>View
+                                            </a>
+                                            <a href="{% url 'core:admin_respond_enquiry' enquiry.id %}" 
+                                               class="btn btn-outline-success" title="Respond">
+                                                <i class="fas fa-reply me-1"></i>Respond
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="enquiry-card-body">
+                                <p class="enquiry-message mb-2">{{ enquiry.message|truncatewords:30|default:"No message provided" }}</p>
+                                <div class="d-flex align-items-center gap-3 flex-wrap">
+                                    {% if enquiry.category %}
+                                        <span class="enquiry-tag"><i class="fas fa-tag me-1"></i>{{ enquiry.category.name }}</span>
+                                    {% endif %}
+                                    {% if enquiry.business_phone %}
+                                        <span class="enquiry-tag"><i class="fas fa-phone me-1"></i>{{ enquiry.business_phone }}</span>
+                                    {% endif %}
+                                    {% if enquiry.assigned_to %}
+                                        <span class="enquiry-tag"><i class="fas fa-user-tie me-1"></i>Assigned to {{ enquiry.assigned_to.get_full_name }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if enquiries.has_other_pages %}
+                <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-3">
+                    <div class="text-muted">
+                        Showing {{ enquiries.start_index }} to {{ enquiries.end_index }} of {{ enquiries.paginator.count }} entries
+                    </div>
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination pagination-sm mb-0">
+                            {% if enquiries.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" aria-label="First">
+                                        <i class="fas fa-angle-double-left"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ enquiries.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" aria-label="Previous">
+                                        <i class="fas fa-angle-left"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-double-left"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-left"></i></span>
+                                </li>
+                            {% endif %}
+
+                            {% for num in enquiries.paginator.page_range %}
+                                {% if enquiries.number == num %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ num }}</span>
+                                    </li>
+                                {% elif num > enquiries.number|add:'-3' and num < enquiries.number|add:'3' %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}">{{ num }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if enquiries.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ enquiries.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" aria-label="Next">
+                                        <i class="fas fa-angle-right"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ enquiries.paginator.num_pages }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" aria-label="Last">
+                                        <i class="fas fa-angle-double-right"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-right"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-angle-double-right"></i></span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle me-2"></i>
+                {% if search or status_filter or priority_filter %}
+                    No enquiries found matching your filters.
+                {% else %}
+                    No business enquiries found.
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Custom CSS -->
+<style>
+    /* ========== FONT FAMILY - ALIGNED WITH BASE.HTML ========== */
+    * {
+        font-family: var(--primary-font);
+    }
+    
+    /* ========== STATS CARD STYLING - COMPACT VERSION ========== */
+    .stat-card {
+        background: #fff;
+        border-radius: var(--radius-lg);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        transition: all var(--transition-normal) ease;
+        height: 100%;
+        border: 1px solid var(--gray-200);
+        overflow: hidden;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+    }
+    
+    .stat-card-body {
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+    }
+    
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--font-xl);
+        flex-shrink: 0;
+    }
+    
+    .stat-content {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .stat-number {
+        font-size: var(--font-4xl);
+        font-weight: 700;
+        line-height: 1.2;
+        margin-bottom: 0.25rem;
+        color: var(--dark-color);
+        font-family: var(--primary-font);
+    }
+    
+    .stat-label {
+        font-size: var(--font-sm);
+        font-weight: 500;
+        color: var(--gray-600);
+        text-transform: capitalize;
+        line-height: 1.2;
+        font-family: var(--primary-font);
+    }
+    
+    /* Primary Card */
+    .stat-card-primary .stat-icon {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+    }
+    
+    .stat-card-primary:hover {
+        border-color: #667eea;
+    }
+    
+    /* Success Card */
+    .stat-card-success .stat-icon {
+        background: var(--gradient-success);
+        color: #fff;
+    }
+    
+    .stat-card-success:hover {
+        border-color: var(--success-color);
+    }
+    
+    /* Info Card */
+    .stat-card-info .stat-icon {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: #fff;
+    }
+    
+    .stat-card-info:hover {
+        border-color: var(--info-color);
+    }
+    
+    /* Warning Card */
+    .stat-card-warning .stat-icon {
+        background: var(--gradient-warning);
+        color: #fff;
+    }
+    
+    .stat-card-warning:hover {
+        border-color: var(--warning-color);
+    }
+    
+    /* ========== ENQUIRY CARD STYLING ========== */
+    .enquiry-card {
+        background: #fff;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-md);
+        transition: all var(--transition-normal) ease;
+        overflow: hidden;
+    }
+    
+    .enquiry-card:hover {
+        box-shadow: var(--shadow-lg);
+        transform: translateY(-2px);
+    }
+    
+    .enquiry-card-header {
+        padding: 1.25rem;
+        background: var(--light-color);
+        border-bottom: 1px solid var(--gray-200);
+    }
+    
+    .enquiry-card-body {
+        padding: 1.25rem;
+    }
+    
+    .enquiry-id-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.375rem 0.75rem;
+        background: var(--gradient-primary);
+        color: #fff;
+        border-radius: var(--radius-md);
+        font-size: var(--font-sm);
+        font-weight: 600;
+        font-family: var(--monospace-font);
+    }
+    
+    .enquiry-subject {
+        font-size: var(--font-xl);
+        font-weight: 600;
+        color: var(--dark-color);
+        margin: 0;
+        font-family: var(--heading-font);
+    }
+    
+    .enquiry-meta {
+        font-size: var(--font-sm);
+        color: var(--gray-600);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        font-family: var(--primary-font);
+    }
+    
+    .enquiry-meta i {
+        color: var(--primary-color);
+        font-size: var(--font-sm);
+    }
+    
+    .enquiry-message {
+        font-size: var(--font-md);
+        color: var(--gray-700);
+        line-height: 1.6;
+        font-family: var(--primary-font);
+    }
+    
+    .enquiry-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.375rem 0.75rem;
+        background: var(--gray-100);
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-md);
+        font-size: var(--font-sm);
+        color: var(--gray-700);
+        font-family: var(--primary-font);
+    }
+    
+    .enquiry-tag i {
+        color: var(--primary-color);
+        font-size: var(--font-xs);
+    }
+    
+    .enquiry-actions {
+        text-align: right;
+    }
+    
+    /* ========== BADGE CUSTOMIZATION ========== */
+    .badge {
+        padding: 0.375rem 0.75rem;
+        font-weight: 500;
+        font-size: var(--font-xs);
+        border-radius: var(--radius-md);
+        font-family: var(--primary-font);
+    }
+    
+    /* ========== FILTER INPUT AND SELECT STYLING ========== */
+    .form-control-filter,
+    .form-select-filter {
+        font-size: var(--font-md);
+        padding: 0.5rem 0.75rem;
+        height: auto;
+        font-family: var(--primary-font);
+    }
+    
+    .form-control-filter::placeholder {
+        font-size: var(--font-md);
+        color: var(--gray-500);
+    }
+    
+    .form-select-filter option {
+        font-size: var(--font-md);
+        font-family: var(--primary-font);
+    }
+    
+    /* Ensure consistent height for all filter inputs */
+    .form-control-filter,
+    .form-select-filter {
+        min-height: 38px;
+    }
+    
+    /* ========== PAGINATION STYLING ========== */
+    .pagination {
+        gap: var(--spacing-xs);
+    }
+    
+    .page-link {
+        border-radius: var(--radius-md);
+        padding: 0.375rem 0.75rem;
+        color: var(--primary-color);
+        border: 1px solid var(--gray-300);
+        font-size: var(--font-sm);
+        font-family: var(--primary-font);
+    }
+    
+    .page-link:hover {
+        background-color: var(--gray-100);
+        color: var(--primary-color);
+        border-color: var(--gray-300);
+    }
+    
+    .page-item.active .page-link {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #fff;
+    }
+    
+    .page-item.disabled .page-link {
+        background-color: #fff;
+        border-color: var(--gray-300);
+        color: var(--gray-500);
+    }
+    
+    /* ========== RESPONSIVE DESIGN ========== */
+    
+    /* Tablet & Below (max 1024px) */
+    @media (max-width: 1024px) {
+        .stat-card-body {
+            padding: 0.875rem;
+        }
+        
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            font-size: var(--font-lg);
+        }
+        
+        .stat-number {
+            font-size: var(--font-3xl);
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+        }
+    }
+    
+    /* Mobile (max 768px) */
+    @media (max-width: 768px) {
+        .stat-card-body {
+            padding: 0.75rem;
+            gap: 0.75rem;
+        }
+        
+        .stat-icon {
+            width: 38px;
+            height: 38px;
+            font-size: var(--font-md);
+        }
+        
+        .stat-number {
+            font-size: var(--font-2xl);
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+        }
+        
+        .enquiry-card-header,
+        .enquiry-card-body {
+            padding: 1rem;
+        }
+        
+        .enquiry-subject {
+            font-size: var(--font-lg);
+        }
+        
+        .enquiry-meta {
+            font-size: var(--font-sm);
+        }
+        
+        .enquiry-message {
+            font-size: var(--font-sm);
+        }
+        
+        .enquiry-actions {
+            text-align: left;
+            margin-top: var(--spacing-md);
+        }
+        
+        .enquiry-info {
+            width: 100%;
+        }
+        
+        .form-control-filter,
+        .form-select-filter {
+            font-size: var(--font-sm);
+        }
+        
+        .form-control-filter::placeholder {
+            font-size: var(--font-sm);
+        }
+    }
+    
+    /* Mobile Small (max 575px) */
+    @media (max-width: 575px) {
+        .stat-card-body {
+            padding: 0.625rem;
+            gap: 0.625rem;
+        }
+        
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            font-size: var(--font-sm);
+        }
+        
+        .stat-number {
+            font-size: var(--font-xl);
+        }
+        
+        .stat-label {
+            font-size: 0.65rem;
+        }
+        
+        .enquiry-card-header,
+        .enquiry-card-body {
+            padding: 0.875rem;
+        }
+        
+        .enquiry-meta {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--spacing-xs);
+        }
+        
+        .enquiry-meta .mx-2 {
+            display: none;
+        }
+        
+        .btn-group {
+            display: flex;
+            width: 100%;
+        }
+        
+        .btn-group .btn {
+            flex: 1;
+        }
+        
+        .pagination {
+            font-size: var(--font-sm);
+        }
+        
+        .page-link {
+            padding: 0.25rem 0.5rem;
+        }
+    }
+    
+    /* Mobile Extra Small (max 479px) */
+    @media (max-width: 479px) {
+        .stat-card-body {
+            padding: 0.5rem;
+        }
+        
+        .stat-icon {
+            width: 34px;
+            height: 34px;
+        }
+        
+        .stat-number {
+            font-size: var(--font-lg);
+        }
+        
+        .stat-label {
+            font-size: 0.6rem;
+        }
+        
+        .enquiry-card-header,
+        .enquiry-card-body {
+            padding: 0.75rem;
+        }
+    }
+    
+    /* Button Group Responsive */
+    @media (max-width: 767.98px) {
+        .btn-group-sm > .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: var(--font-xs);
+        }
+    }
+</style>
+{% endblock %}

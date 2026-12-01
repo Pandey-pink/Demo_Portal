@@ -1,0 +1,142 @@
+{% extends "emails/base.html" %}
+
+{% block title %}Demo Request Cancelled - Admin Notification{% endblock %}
+
+{% block preheader %}{{ customer_name }} has cancelled their demo request{% endblock %}
+
+{% block content %}
+<!-- Alert Icon -->
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 25px 0;">
+    <tr>
+        <td align="center">
+            <div style="width: 80px; height: 80px; background-color: #ef4444; background-image: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border-radius: 50%; display: inline-block; text-align: center; line-height: 80px; margin-bottom: 20px;">
+                <span style="font-size: 40px; line-height: 80px; vertical-align: middle;">🚫</span>
+            </div>
+        </td>
+    </tr>
+</table>
+
+<!-- Main Heading -->
+<table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+        <td align="center">
+            <h1 style="color: #1f2937 !important; font-size: 26px; font-weight: 700; margin: 0 0 10px 0; mso-line-height-rule: exactly; line-height: 34px;">
+                Demo Request Cancelled
+            </h1>
+            <p style="color: #dc2626 !important; font-size: 16px; margin: 0 0 30px 0; font-weight: 600; mso-line-height-rule: exactly; line-height: 24px;">
+                A customer has cancelled their demo request
+            </p>
+        </td>
+    </tr>
+</table>
+
+<!-- Greeting -->
+<p style="color: #374151 !important; font-size: 16px; line-height: 24px; margin: 0 0 10px 0; mso-line-height-rule: exactly;">
+    Hello <strong style="color: #1f2937 !important;">{{ admin_name }}</strong>,
+</p>
+
+<p style="color: #374151 !important; font-size: 16px; line-height: 24px; margin: 0 0 25px 0; mso-line-height-rule: exactly;">
+    <strong style="color: #1f2937 !important;">{{ customer_name }}</strong> has cancelled their demo request.
+</p>
+
+<!-- Request Details Box -->
+<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background-color: #ffffff; border-left: 5px solid #dc2626; border-radius: 6px; margin: 0 0 25px 0; border: 1px solid #e5e7eb;">
+    <tr>
+        <td style="padding: 20px;">
+            <p style="color: #dc2626 !important; font-size: 15px; margin: 0 0 15px 0; font-weight: 600; mso-line-height-rule: exactly; line-height: 22px;">
+                📋 Request Details
+            </p>
+            
+            <!-- Info Rows Table -->
+            <table width="100%" cellpadding="8" cellspacing="0" border="0" style="border-collapse: collapse;">
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="color: #6b7280 !important; font-size: 14px; font-weight: 600; width: 40%; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">Request ID:</td>
+                    <td style="color: #1f2937 !important; font-size: 14px; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">#{{ request_id }}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="color: #6b7280 !important; font-size: 14px; font-weight: 600; width: 40%; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">Demo:</td>
+                    <td style="color: #1f2937 !important; font-size: 14px; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">{{ demo_title }}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="color: #6b7280 !important; font-size: 14px; font-weight: 600; width: 40%; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">Customer:</td>
+                    <td style="color: #1f2937 !important; font-size: 14px; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">{{ customer_name }} ({{ customer_email }})</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="color: #6b7280 !important; font-size: 14px; font-weight: 600; width: 40%; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">Scheduled Date:</td>
+                    <td style="color: #1f2937 !important; font-size: 14px; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">{{ requested_date }}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="color: #6b7280 !important; font-size: 14px; font-weight: 600; width: 40%; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">Scheduled Time:</td>
+                    <td style="color: #1f2937 !important; font-size: 14px; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">{{ requested_time }}</td>
+                </tr>
+                <tr>
+                    <td style="color: #6b7280 !important; font-size: 14px; font-weight: 600; width: 40%; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">Cancelled At:</td>
+                    <td style="color: #1f2937 !important; font-size: 14px; padding: 10px 0; mso-line-height-rule: exactly; line-height: 20px;">{{ cancelled_at }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<!-- Cancellation Reason Box -->
+<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fee2e2" style="background-color: #fee2e2; border-left: 5px solid #dc2626; border-radius: 6px; margin: 0 0 25px 0;">
+    <tr>
+        <td style="padding: 20px;">
+            <p style="color: #991b1b !important; font-size: 15px; margin: 0 0 10px 0; font-weight: 600; mso-line-height-rule: exactly; line-height: 22px;">
+                Cancellation Reason
+            </p>
+            <p style="color: #7f1d1d !important; font-size: 14px; margin: 0 0 10px 0; font-weight: 600; mso-line-height-rule: exactly; line-height: 20px;">
+                {{ cancellation_reason }}
+            </p>
+            {% if cancellation_details %}
+            <p style="color: #991b1b !important; font-size: 13px; margin: 0; mso-line-height-rule: exactly; line-height: 20px;">
+                {{ cancellation_details }}
+            </p>
+            {% endif %}
+        </td>
+    </tr>
+</table>
+
+<!-- Note -->
+<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f0f9ff" style="background-color: #f0f9ff; border-radius: 6px; margin: 0 0 25px 0;">
+    <tr>
+        <td style="padding: 15px;">
+            <p style="color: #1e3a8a !important; font-size: 14px; margin: 0; mso-line-height-rule: exactly; line-height: 20px;">
+                <strong style="color: #1e3a8a !important;">📌 Note:</strong> This time slot is now available for other customers.
+            </p>
+        </td>
+    </tr>
+</table>
+
+<!-- CTA Button -->
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 20px 0;">
+    <tr>
+        <td align="center">
+            <!--[if mso]>
+            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ site_url }}/admin/demos/demorequest/{{ request_id }}/change/" style="height:50px;v-text-anchor:middle;width:280px;" arcsize="12%" strokecolor="#dc2626" fillcolor="#dc2626">
+            <w:anchorlock/>
+            <center style="color:#ffffff;font-family:sans-serif;font-size:16px;font-weight:600;">📊 View Request in Admin Panel</center>
+            </v:roundrect>
+            <![endif]-->
+            <!--[if !mso]><!-->
+            <table cellpadding="0" cellspacing="0" border="0" bgcolor="#dc2626" style="background-color: #dc2626; background-image: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); border-radius: 10px; box-shadow: 0 4px 6px rgba(220, 38, 38, 0.3);">
+                <tr>
+                    <td>
+                        <a href="{{ site_url }}/admin/demos/demorequest/{{ request_id }}/change/" style="display: inline-block; color: #ffffff !important; text-decoration: none; padding: 16px 40px; font-size: 16px; font-weight: 600; mso-line-height-rule: exactly; line-height: 24px;">
+                            📊 View Request in Admin Panel
+                        </a>
+                    </td>
+                </tr>
+            </table>
+            <!--<![endif]-->
+        </td>
+    </tr>
+</table>
+
+<!-- Footer Note -->
+<p style="color: #6b7280 !important; font-size: 13px; line-height: 20px; margin: 0; text-align: center; mso-line-height-rule: exactly;">
+    This is an automated notification from {{ site_name }}
+</p>
+{% endblock %}
+
+{% block footer_text %}This is an automated admin notification. Please do not reply to this message.{% endblock %}

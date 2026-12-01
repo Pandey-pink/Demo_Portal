@@ -1,0 +1,1407 @@
+{% extends 'admin/base.html' %}
+{% load static %}
+
+{% block admin_title %}Customer Management{% endblock %}
+{% block page_title %}Customer Management{% endblock %}
+
+{% block breadcrumb %}
+<div class="admin-breadcrumb">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'core:admin_dashboard' %}"><i class="fas fa-home me-1"></i>Dashboard</a>
+            </li>
+            <li class="breadcrumb-item active">Customers</li>
+        </ol>
+    </nav>
+</div>
+{% endblock %}
+
+{% block admin_extra_css %}
+<!-- SweetAlert2 CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<style>
+    /* Font family applied globally */
+    * {
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .column-visibility-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+
+    .column-visibility-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: white;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        color: #374151;
+        font-size: var(--font-sm);
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .column-visibility-btn:hover {
+        background: #f9fafb;
+        border-color: #087fc2;
+    }
+
+    .column-visibility-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        margin-top: 0.5rem;
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        min-width: 320px;
+        max-height: 500px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+    }
+
+    .column-visibility-menu.show {
+        display: block;
+    }
+
+    .column-visibility-header {
+        padding: 0.875rem 1rem;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 1;
+    }
+
+    .column-visibility-header h6 {
+        margin: 0;
+        font-size: var(--font-md);
+        font-weight: 600;
+        color: #111827;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .column-visibility-body {
+        padding: 0.5rem;
+    }
+
+    .column-item {
+        padding: 0.625rem 0.875rem;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .column-item:hover {
+        background: #f9fafb;
+    }
+
+    .column-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #087fc2;
+    }
+
+    .column-item label {
+        cursor: pointer;
+        margin: 0;
+        font-size: var(--font-sm);
+        color: #374151;
+        flex: 1;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .column-item.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .column-item.disabled input,
+    .column-item.disabled label {
+        cursor: not-allowed;
+    }
+
+    .column-visibility-footer {
+        padding: 0.875rem 1rem;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        gap: 0.5rem;
+        position: sticky;
+        bottom: 0;
+        background: white;
+    }
+
+    .table th.column-hidden,
+    .table td.column-hidden {
+        display: none !important;
+    }
+
+    .advanced-filters {
+        background: white;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 1.25rem;
+        border: 1px solid #e5e7eb;
+    }
+
+    .advanced-filters-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: white;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        color: #374151;
+        font-size: var(--font-sm);
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .advanced-filters-toggle:hover {
+        background: #f9fafb;
+        border-color: #087fc2;
+    }
+
+    .advanced-filters-content {
+        margin-top: 1rem;
+        display: none;
+    }
+
+    .advanced-filters-content.show {
+        display: block;
+    }
+
+    .filter-input-group label {
+        font-size: var(--font-sm);
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 0.25rem;
+        display: block;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Toolbar Alignment */
+    .action-toolbar {
+        display: flex;
+        gap: 0.625rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
+
+    .action-toolbar .btn {
+        white-space: nowrap;
+        font-size: var(--font-sm);
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Page Header with Buttons */
+    .d-flex.justify-content-between.align-items-center {
+        align-items: flex-start !important;
+    }
+
+    .d-flex.justify-content-between.align-items-center .action-toolbar {
+        align-items: center;
+    }
+
+    .d-flex.justify-content-between.align-items-center h1 {
+        font-size: var(--font-2xl);
+        font-weight: 600;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .d-flex.justify-content-between.align-items-center p {
+        font-size: var(--font-sm);
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    @media (max-width: 991px) {
+        .d-flex.justify-content-between.align-items-center {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 1rem;
+        }
+        
+        .d-flex.justify-content-between.align-items-center .action-toolbar {
+            width: 100%;
+            justify-content: flex-start;
+        }
+    }
+
+    /* Filter Highlight Styles */
+    .filter-active {
+        background-color: #dbeafe !important;
+        border: 2px solid #087fc2 !important;
+        box-shadow: 0 0 0 3px rgba(8, 127, 194, 0.1) !important;
+    }
+
+    .filter-active:focus {
+        background-color: #dbeafe !important;
+        border-color: #087fc2 !important;
+        box-shadow: 0 0 0 3px rgba(8, 127, 194, 0.2) !important;
+    }
+
+    /* Filter toolbar */
+    .filter-toolbar {
+        background: white;
+        padding: 1.25rem;
+        border-radius: 0.75rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 1.25rem;
+        border: 1px solid #e5e7eb;
+    }
+
+    /* Form controls */
+    .form-control, .form-select {
+        font-size: var(--font-sm);
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .form-control-sm, .form-select-sm {
+        font-size: var(--font-xs);
+        padding: 0.375rem 0.75rem;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Table styles */
+    .table thead th {
+        padding: 0.75rem;
+        font-size: var(--font-sm);
+        font-weight: 600;
+        color: #374151;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .table tbody td {
+        padding: 0.75rem;
+        font-size: var(--font-sm);
+        color: #374151;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Badge styles */
+    .badge {
+        font-size: var(--font-xs);
+        padding: 0.25rem 0.5rem;
+        font-weight: 600;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Button styles */
+    .btn {
+        font-size: var(--font-sm);
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .btn-sm {
+        font-size: var(--font-xs);
+        padding: 0.375rem 0.75rem;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Action Button Colors */
+    .btn-outline-success:hover {
+        background-color: #10b981;
+        border-color: #10b981;
+        color: white;
+    }
+
+    .btn-outline-warning:hover {
+        background-color: #f59e0b;
+        border-color: #f59e0b;
+        color: white;
+    }
+
+    /* Button group spacing */
+    .btn-group .btn {
+        margin: 0;
+        border-radius: 0;
+    }
+
+    .btn-group .btn:first-child {
+        border-top-left-radius: 0.375rem;
+        border-bottom-left-radius: 0.375rem;
+    }
+
+    .btn-group .btn:last-child {
+        border-top-right-radius: 0.375rem;
+        border-bottom-right-radius: 0.375rem;
+    }
+
+    /* Pagination Styles */
+    .pagination {
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+    }
+
+    .pagination .page-link {
+        font-size: var(--font-sm);
+        padding: 0.5rem 0.75rem;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.375rem;
+        margin: 0 0.125rem;
+        transition: all 0.2s;
+    }
+
+    .pagination .page-link:hover {
+        background-color: #f9fafb;
+        border-color: #087fc2;
+        color: #087fc2;
+        transform: translateY(-1px);
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: #087fc2;
+        border-color: #087fc2;
+        color: white;
+        font-weight: 600;
+    }
+
+    .pagination .page-item.disabled .page-link {
+        color: #9ca3af;
+        pointer-events: none;
+        background-color: #f9fafb;
+    }
+
+    .pagination .page-link i {
+        font-size: 0.75rem;
+    }
+
+    .text-muted {
+        font-size: var(--font-sm);
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Dropdown menu */
+    .dropdown-menu {
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    .dropdown-item {
+        font-size: var(--font-sm);
+        padding: 0.5rem 1rem;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+    }
+
+    /* Card styles */
+    .card {
+        border-radius: 0.75rem;
+    }
+
+    .card-body {
+        padding: 0;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .filter-toolbar {
+            padding: 1rem;
+        }
+
+        .advanced-filters {
+            padding: 0.875rem;
+        }
+
+        .table thead th,
+        .table tbody td {
+            padding: 0.5rem;
+            font-size: var(--font-xs);
+        }
+
+        .action-toolbar {
+            gap: 0.5rem;
+        }
+
+        .pagination {
+            flex-wrap: wrap;
+            gap: 0.25rem;
+        }
+        
+        .pagination .page-link {
+            padding: 0.375rem 0.5rem;
+            font-size: var(--font-xs);
+        }
+        
+        .pagination .page-item {
+            margin: 0.125rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .filter-toolbar {
+            padding: 0.875rem;
+        }
+
+        .advanced-filters {
+            padding: 0.75rem;
+        }
+
+        .d-flex.justify-content-between.align-items-center h1 {
+            font-size: var(--font-xl);
+        }
+
+        .pagination .page-link {
+            padding: 0.25rem 0.375rem;
+            font-size: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-2 text-gray-800">Customer Management</h1>
+            <p class="text-muted mb-0">Manage your customers and their accounts</p>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="action-toolbar" style="margin-bottom: 0;">
+            <!-- Columns Button -->
+            <div class="column-visibility-dropdown">
+                <button class="column-visibility-btn" 
+                        type="button"
+                        onclick="toggleColumnMenu()">
+                    <i class="fas fa-columns"></i>
+                    <span>Columns</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+
+                <div class="column-visibility-menu" id="columnMenu">
+                    <div class="column-visibility-header">
+                        <h6>Customize Columns</h6>
+                        <button type="button" 
+                                class="btn-close btn-sm" 
+                                onclick="toggleColumnMenu()"
+                                style="font-size: 0.75rem;"></button>
+                    </div>
+                    
+                    <div class="column-visibility-body">
+                        {% for column in all_columns %}
+                            {% if not column.always_visible and column.id != 'checkbox' %}
+                                <div class="column-item {% if column.id == 'actions' %}disabled{% endif %}">
+                                    <input type="checkbox" 
+                                           id="col_{{ column.id }}" 
+                                           value="{{ column.id }}"
+                                           {% if column.id in visible_columns %}checked{% endif %}
+                                           {% if column.id == 'actions' %}disabled{% endif %}
+                                           onchange="toggleColumn('{{ column.id }}')">
+                                    <label for="col_{{ column.id }}">{{ column.label }}</label>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="column-visibility-footer">
+                        <button class="btn btn-sm btn-primary w-100" 
+                                type="button"
+                                onclick="saveColumnPreferences()">
+                            <i class="fas fa-save me-1"></i>Save Preferences
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bulk Import Button -->
+            {% if request.user.is_superuser or request.user.is_staff %}
+            <a href="{% url 'core:admin_bulk_import_customers' %}" class="btn btn-info">
+                <i class="fas fa-file-import me-1"></i>Bulk Import
+            </a>
+            {% endif %}
+            
+            <!-- Export Dropdown Button -->
+            {% if request.user.is_superuser or request.user.is_staff %}
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-download me-2"></i>Export Data
+                </button>
+                <ul class="dropdown-menu">
+                    <li>
+                        <a class="dropdown-item" href="#" onclick="exportData('csv'); return false;">
+                            <i class="fas fa-file-csv text-success me-2"></i>
+                            Export as CSV
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="#" onclick="exportData('excel'); return false;">
+                            <i class="fas fa-file-excel text-success me-2"></i>
+                            Export as Excel
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            {% endif %}
+            
+            <!-- Create Customer Button -->
+            {% if request.user.is_superuser or request.user.is_staff %}
+            <a href="{% url 'core:admin_create_customer' %}" class="btn btn-primary">
+                <i class="fas fa-user-plus me-1"></i>Create Customer
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Basic Filters -->
+    <div class="filter-toolbar">
+        <form method="get" id="basicFilterForm">
+            <!-- Hidden fields to preserve advanced filters -->
+            <input type="hidden" name="business_category" value="{{ business_category_filter }}">
+            <input type="hidden" name="referral_source" value="{{ referral_source_filter }}">
+            <input type="hidden" name="email_verified" value="{{ email_verified_filter }}">
+            <input type="hidden" name="country" value="{{ country_filter }}">
+            
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <div class="filter-input-group">
+                        <label for="date_from">From Date</label>
+                        <input type="date" id="date_from" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="filter-input-group">
+                        <label for="date_to">To Date</label>
+                        <input type="date" id="date_to" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="filter-input-group">
+                        <label for="status">Status</label>
+                        <select name="status" id="status" class="form-select form-select-sm">
+                            <option value="">All Status</option>
+                            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="blocked" {% if status_filter == 'blocked' %}selected{% endif %}>Blocked</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="filter-input-group">
+                        <label for="search">Search</label>
+                        <div class="position-relative">
+                            <i class="fas fa-search position-absolute" style="left: 12px; top: 50%; transform: translateY(-50%); color: #9ca3af;"></i>
+                            <input type="text" id="search" class="form-control form-control-sm" style="padding-left: 2.5rem;" name="search" value="{{ search }}" placeholder="Name, email, phone...">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="filter-input-group">
+                        <label style="visibility: hidden;">Action</label>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="fas fa-search me-1"></i>Search
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-1">
+                    <div class="filter-input-group">
+                        <label style="visibility: hidden;">Clear</label>
+                        <a href="{% url 'core:admin_users' %}" class="btn btn-outline-secondary btn-sm w-100" title="Clear filters">
+                            <i class="fas fa-times"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Advanced Filters -->
+    <div class="advanced-filters">
+        <button class="advanced-filters-toggle" 
+                type="button" 
+                onclick="toggleAdvancedFilters()">
+            <i class="fas fa-sliders-h"></i>
+            <span>More Filters</span>
+            <i class="fas fa-chevron-down" id="filterChevron"></i>
+        </button>
+        
+        <div class="advanced-filters-content" id="advancedFiltersContent">
+            <form method="get" id="advancedFilterForm">
+                <!-- Hidden fields to preserve basic filters -->
+                <input type="hidden" name="date_from" value="{{ date_from }}">
+                <input type="hidden" name="date_to" value="{{ date_to }}">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="hidden" name="search" value="{{ search }}">
+                
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="filter-input-group">
+                            <label for="business_category">Business Category</label>
+                            <select name="business_category" id="business_category" class="form-select form-select-sm">
+                                <option value="">All Categories</option>
+                                {% for category in business_categories %}
+                                    <option value="{{ category.id }}" {% if business_category_filter == category.id|stringformat:"s" %}selected{% endif %}>
+                                        {{ category.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="filter-input-group">
+                            <label for="referral_source">Referral Source</label>
+                            <select name="referral_source" id="referral_source" class="form-select form-select-sm">
+                                <option value="">All Sources</option>
+                                {% for value, label in referral_sources %}
+                                    <option value="{{ value }}" {% if referral_source_filter == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <div class="filter-input-group">
+                            <label for="email_verified">Email Verified</label>
+                            <select name="email_verified" id="email_verified" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                <option value="yes" {% if email_verified_filter == 'yes' %}selected{% endif %}>Verified</option>
+                                <option value="no" {% if email_verified_filter == 'no' %}selected{% endif %}>Not Verified</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <div class="filter-input-group">
+                            <label for="country">Country</label>
+                            <select name="country" id="country" class="form-select form-select-sm">
+                                <option value="">All Countries</option>
+                                {% for code in country_codes %}
+                                    {% if code %}
+                                        <option value="{{ code }}" {% if country_filter == code %}selected{% endif %}>
+                                            {{ code }}
+                                        </option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <div class="filter-input-group">
+                            <label style="visibility: hidden;">Apply</label>
+                            <button type="submit" class="btn btn-success btn-sm w-100">
+                                <i class="fas fa-filter me-1"></i>Apply Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customer Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="customersTable">
+                    <thead style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
+                        <tr>
+                            {% for column in all_columns %}
+                                {% if column.id != 'checkbox' %}
+                                    <th class="{% if column.id not in visible_columns %}column-hidden{% endif %}" 
+                                        data-column="{{ column.id }}"
+                                        style="padding: 0.75rem; font-size: 0.8125rem; font-weight: 600; color: #374151; white-space: nowrap;">
+                                        {{ column.label }}
+                                        {% if column.sortable %}
+                                            <i class="fas fa-sort ms-1" style="font-size: 0.75rem; color: #9ca3af;"></i>
+                                        {% endif %}
+                                    </th>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr style="border-bottom: 1px solid #e5e7eb;">
+                            {% for column in all_columns %}
+                                {% if column.id != 'checkbox' %}
+                                    <td class="{% if column.id not in visible_columns %}column-hidden{% endif %}" 
+                                        data-column="{{ column.id }}"
+                                        style="padding: 0.75rem; font-size: 0.8125rem; color: #374151; vertical-align: middle;">
+                                        
+                                        {% if column.id == 'customer_id' %}
+                                            <span class="badge bg-light text-dark">#{{ user.id }}</span>
+                                        
+                                        {% elif column.id == 'customer' %}
+                                            <div>
+                                                <div style="font-weight: 600;">{{ user.full_name }}</div>
+                                            </div>
+                                        
+                                        {% elif column.id == 'email' %}
+                                            {{ user.email }}
+                                        
+                                        {% elif column.id == 'mobile' %}
+                                            {{ user.full_mobile|default:'-' }}
+                                        
+                                        {% elif column.id == 'country_code' %}
+                                            {{ user.country_code|default:'+91' }}
+                                        
+                                        {% elif column.id == 'organization' %}
+                                            {{ user.organization|default:'Not specified' }}
+                                        
+                                        {% elif column.id == 'job_title' %}
+                                            {{ user.job_title|default:'Not specified' }}
+                                        
+                                        {% elif column.id == 'business_category' %}
+                                            {% if user.business_category %}
+                                                <span class="badge bg-primary">{{ user.business_category.name }}</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        
+                                        {% elif column.id == 'business_subcategory' %}
+                                            {% if user.business_subcategory %}
+                                                <span class="badge bg-info">{{ user.business_subcategory.name }}</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        
+                                        {% elif column.id == 'status' %}
+                                            {% if user.is_approved and user.is_active %}
+                                                <span class="badge bg-success">Active</span>
+                                            {% elif not user.is_active %}
+                                                <span class="badge bg-danger">Blocked</span>
+                                            {% else %}
+                                                <span class="badge bg-warning">Pending</span>
+                                            {% endif %}
+                                        
+                                        {% elif column.id == 'is_email_verified' %}
+                                            {% if user.is_email_verified %}
+                                                <span class="badge bg-success"><i class="fas fa-check"></i> Yes</span>
+                                            {% else %}
+                                                <span class="badge bg-warning"><i class="fas fa-times"></i> No</span>
+                                            {% endif %}
+                                        
+                                        {% elif column.id == 'is_approved' %}
+                                            {% if user.is_approved %}
+                                                <span class="badge bg-success"><i class="fas fa-check"></i> Yes</span>
+                                            {% else %}
+                                                <span class="badge bg-warning"><i class="fas fa-clock"></i> No</span>
+                                            {% endif %}
+                                        
+                                        {% elif column.id == 'is_active' %}
+                                            {% if user.is_active %}
+                                                <span class="badge bg-success"><i class="fas fa-check"></i> Active</span>
+                                            {% else %}
+                                                <span class="badge bg-danger"><i class="fas fa-ban"></i> Inactive</span>
+                                            {% endif %}
+                                        
+                                        {% elif column.id == 'registration' %}
+                                            {{ user.created_at|date:"Y-m-d H:i" }}
+                                        
+                                        {% elif column.id == 'last_login' %}
+                                            {% if user.last_login %}
+                                                {{ user.last_login|date:"Y-m-d H:i" }}
+                                            {% else %}
+                                                <span class="text-muted">Never</span>
+                                            {% endif %}
+                                        
+                                        {% elif column.id == 'last_login_ip' %}
+                                            {{ user.last_login_ip|default:'-' }}
+                                        
+                                        {% elif column.id == 'referral_source' %}
+                                            {{ user.get_referral_source_display|default:'Not specified' }}
+                                        
+                                        {% elif column.id == 'referral_message' %}
+                                            {{ user.referral_message|default:'-' }}
+                                        
+                                        {% elif column.id == 'country' %}
+                                            {{ user.country_code|default:'-' }}
+                                        
+                                        {% elif column.id == 'actions' %}
+                                            <div class="btn-group" role="group">
+                                                <!-- View Details -->
+                                                <a href="{% url 'core:admin_customer_detail' user.id %}" 
+                                                   class="btn btn-sm btn-outline-primary" 
+                                                   title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                
+                                                <!-- Edit -->
+                                                {% if request.user.is_superuser or request.user.is_staff %}
+                                                <a href="{% url 'core:admin_edit_customer' user.id %}" 
+                                                   class="btn btn-sm btn-outline-info" 
+                                                   title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                {% endif %}
+                                                
+                                                <!-- Approve (only if not approved) -->
+                                                {% if request.user.is_superuser or request.user.is_staff %}
+                                                    {% if not user.is_approved %}
+                                                    <button type="button" 
+                                                            class="btn btn-sm btn-outline-success" 
+                                                            onclick="approveCustomer({{ user.id }})"
+                                                            title="Approve Customer">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                    {% endif %}
+                                                {% endif %}
+                                                
+                                                <!-- Block/Unblock -->
+                                                {% if request.user.is_superuser or request.user.is_staff %}
+                                                    {% if user.is_active %}
+                                                    <button type="button" 
+                                                            class="btn btn-sm btn-outline-warning" 
+                                                            onclick="blockCustomer({{ user.id }})"
+                                                            title="Block Customer">
+                                                        <i class="fas fa-ban"></i>
+                                                    </button>
+                                                    {% else %}
+                                                    <button type="button" 
+                                                            class="btn btn-sm btn-outline-success" 
+                                                            onclick="unblockCustomer({{ user.id }})"
+                                                            title="Unblock Customer">
+                                                        <i class="fas fa-check-circle"></i>
+                                                    </button>
+                                                    {% endif %}
+                                                {% endif %}
+                                                
+                                                <!-- Delete (superuser only) -->
+                                                {% if request.user.is_superuser %}
+                                                <button type="button" 
+                                                        class="btn btn-sm btn-outline-danger" 
+                                                        onclick="deleteCustomer({{ user.id }})"
+                                                        title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="{{ all_columns|length|add:'-1' }}" class="text-center py-5">
+                                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No customers found</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if users.has_other_pages %}
+    <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-3">
+        <div class="text-muted">
+            Showing {{ users.start_index }} to {{ users.end_index }} of {{ users.paginator.count }} customers
+        </div>
+        <nav aria-label="Customer list pagination">
+            <ul class="pagination mb-0">
+                {% if users.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if business_category_filter %}&business_category={{ business_category_filter }}{% endif %}{% if referral_source_filter %}&referral_source={{ referral_source_filter }}{% endif %}{% if email_verified_filter %}&email_verified={{ email_verified_filter }}{% endif %}{% if country_filter %}&country={{ country_filter }}{% endif %}" title="First Page">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ users.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if business_category_filter %}&business_category={{ business_category_filter }}{% endif %}{% if referral_source_filter %}&referral_source={{ referral_source_filter }}{% endif %}{% if email_verified_filter %}&email_verified={{ email_verified_filter }}{% endif %}{% if country_filter %}&country={{ country_filter }}{% endif %}" title="Previous Page">
+                        <i class="fas fa-angle-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-angle-double-left"></i></span>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-angle-left"></i></span>
+                </li>
+                {% endif %}
+
+                <!-- Page Numbers -->
+                {% for num in users.paginator.page_range %}
+                    {% if users.number == num %}
+                    <li class="page-item active" aria-current="page">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > users.number|add:'-3' and num < users.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if business_category_filter %}&business_category={{ business_category_filter }}{% endif %}{% if referral_source_filter %}&referral_source={{ referral_source_filter }}{% endif %}{% if email_verified_filter %}&email_verified={{ email_verified_filter }}{% endif %}{% if country_filter %}&country={{ country_filter }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% elif num == 1 or num == users.paginator.num_pages %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if business_category_filter %}&business_category={{ business_category_filter }}{% endif %}{% if referral_source_filter %}&referral_source={{ referral_source_filter }}{% endif %}{% if email_verified_filter %}&email_verified={{ email_verified_filter }}{% endif %}{% if country_filter %}&country={{ country_filter }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% elif num == users.number|add:'-4' or num == users.number|add:'4' %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if users.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ users.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if business_category_filter %}&business_category={{ business_category_filter }}{% endif %}{% if referral_source_filter %}&referral_source={{ referral_source_filter }}{% endif %}{% if email_verified_filter %}&email_verified={{ email_verified_filter }}{% endif %}{% if country_filter %}&country={{ country_filter }}{% endif %}" title="Next Page">
+                        <i class="fas fa-angle-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ users.paginator.num_pages }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if business_category_filter %}&business_category={{ business_category_filter }}{% endif %}{% if referral_source_filter %}&referral_source={{ referral_source_filter }}{% endif %}{% if email_verified_filter %}&email_verified={{ email_verified_filter }}{% endif %}{% if country_filter %}&country={{ country_filter }}{% endif %}" title="Last Page">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-angle-right"></i></span>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-angle-double-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Mobile Pagination Info -->
+    <div class="d-md-none mt-3 text-center">
+        <small class="text-muted">
+            Page {{ users.number }} of {{ users.paginator.num_pages }}
+        </small>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block admin_extra_js %}
+<!-- SweetAlert2 JS -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+// Export Data Function
+function exportData(format) {
+    Swal.fire({
+        title: 'Exporting...',
+        html: `Preparing ${format.toUpperCase()} file with filtered data...`,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        willOpen: () => {
+            Swal.showLoading();
+        }
+    });
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    urlParams.set('format', format);
+    
+    const exportUrl = "{% url 'core:admin_customer_export' %}?" + urlParams.toString();
+    window.location.href = exportUrl;
+    
+    setTimeout(() => {
+        Swal.close();
+        Swal.fire({
+            icon: 'success',
+            title: 'Export Complete!',
+            html: `Your ${format.toUpperCase()} file has been downloaded.<br><small class="text-muted">Check your Downloads folder</small>`,
+            timer: 3000,
+            showConfirmButton: false
+        });
+    }, 1500);
+}
+
+// Apply column visibility
+(function() {
+    const visibleColumns = {{ visible_columns|safe }};
+    
+    function applyColumnVisibility() {
+        const allColumns = document.querySelectorAll('[data-column]');
+        allColumns.forEach(cell => {
+            const columnId = cell.getAttribute('data-column');
+            if (!visibleColumns.includes(columnId) && columnId !== 'actions') {
+                cell.classList.add('column-hidden');
+            } else {
+                cell.classList.remove('column-hidden');
+            }
+        });
+    }
+    
+    applyColumnVisibility();
+})();
+
+function toggleColumnMenu() {
+    const menu = document.getElementById('columnMenu');
+    menu.classList.toggle('show');
+}
+
+document.addEventListener('click', function(event) {
+    const menu = document.getElementById('columnMenu');
+    const dropdown = document.querySelector('.column-visibility-dropdown');
+    
+    if (!dropdown.contains(event.target) && menu.classList.contains('show')) {
+        menu.classList.remove('show');
+    }
+});
+
+function toggleColumn(columnId) {
+    const cells = document.querySelectorAll(`[data-column="${columnId}"]`);
+    cells.forEach(cell => {
+        cell.classList.toggle('column-hidden');
+    });
+}
+
+function saveColumnPreferences() {
+    const checkboxes = document.querySelectorAll('.column-item input[type="checkbox"]:not([disabled])');
+    const visibleColumns = [];
+    
+    checkboxes.forEach(cb => {
+        if (cb.checked) {
+            visibleColumns.push(cb.value);
+        }
+    });
+    
+    visibleColumns.push('actions');
+    
+    fetch("{% url 'core:save_column_preferences' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            table_name: 'customers',
+            visible_columns: visibleColumns
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Saved!',
+                text: 'Column preferences saved successfully',
+                timer: 2000,
+                showConfirmButton: false
+            });
+            toggleColumnMenu();
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: data.message || 'Failed to save preferences'
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: 'Failed to save preferences'
+        });
+    });
+}
+
+function toggleAdvancedFilters() {
+    const content = document.getElementById('advancedFiltersContent');
+    const chevron = document.getElementById('filterChevron');
+    
+    content.classList.toggle('show');
+    
+    if (content.classList.contains('show')) {
+        chevron.classList.remove('fa-chevron-down');
+        chevron.classList.add('fa-chevron-up');
+        localStorage.setItem('advancedFiltersOpen', 'true');
+    } else {
+        chevron.classList.remove('fa-chevron-up');
+        chevron.classList.add('fa-chevron-down');
+        localStorage.setItem('advancedFiltersOpen', 'false');
+    }
+}
+
+// Auto-open advanced filters if they have values
+(function() {
+    const hasAdvancedFilters = () => {
+        const businessCategory = '{{ business_category_filter }}';
+        const referralSource = '{{ referral_source_filter }}';
+        const emailVerified = '{{ email_verified_filter }}';
+        const country = '{{ country_filter }}';
+        
+        return businessCategory || referralSource || emailVerified || country;
+    };
+    
+    const wasOpen = localStorage.getItem('advancedFiltersOpen') === 'true';
+    
+    if (hasAdvancedFilters() || wasOpen) {
+        const content = document.getElementById('advancedFiltersContent');
+        const chevron = document.getElementById('filterChevron');
+        
+        if (content && chevron) {
+            content.classList.add('show');
+            chevron.classList.remove('fa-chevron-down');
+            chevron.classList.add('fa-chevron-up');
+        }
+    }
+})();
+
+// Highlight applied filters
+(function() {
+    const filterInputs = [
+        'date_from', 'date_to', 'status', 'search',
+        'business_category', 'referral_source', 'email_verified', 'country'
+    ];
+    
+    filterInputs.forEach(id => {
+        const element = document.getElementById(id);
+        if (element && element.value) {
+            element.classList.add('filter-active');
+        }
+        
+        if (element) {
+            element.addEventListener('change', function() {
+                if (this.value) {
+                    this.classList.add('filter-active');
+                } else {
+                    this.classList.remove('filter-active');
+                }
+            });
+            
+            if (element.type === 'text' || element.type === 'search') {
+                element.addEventListener('input', function() {
+                    if (this.value) {
+                        this.classList.add('filter-active');
+                    } else {
+                        this.classList.remove('filter-active');
+                    }
+                });
+            }
+        }
+    });
+})();
+
+// Approve Customer
+function approveCustomer(customerId) {
+    Swal.fire({
+        title: 'Approve Customer?',
+        text: 'Customer will be able to access their account',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#10b981',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, Approve',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/admin/customers/${customerId}/approve/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Approved!',
+                        text: data.message || 'Customer has been approved',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.message || 'Failed to approve customer'
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to approve customer'
+                });
+            });
+        }
+    });
+}
+
+// Block Customer
+function blockCustomer(customerId) {
+    Swal.fire({
+        title: 'Block Customer?',
+        text: 'Customer will not be able to access their account',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#f59e0b',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, Block',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/admin/customers/${customerId}/block/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Blocked!',
+                        text: data.message || 'Customer has been blocked',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.message || 'Failed to block customer'
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to block customer'
+                });
+            });
+        }
+    });
+}
+
+// Unblock Customer
+function unblockCustomer(customerId) {
+    Swal.fire({
+        title: 'Unblock Customer?',
+        text: 'Customer will be able to access their account again',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#10b981',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, Unblock',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/admin/customers/${customerId}/unblock/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Unblocked!',
+                        text: data.message || 'Customer has been unblocked',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.message || 'Failed to unblock customer'
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to unblock customer'
+                });
+            });
+        }
+    });
+}
+
+// Delete Customer
+function deleteCustomer(customerId) {
+    Swal.fire({
+        title: 'Delete Customer?',
+        text: 'This action cannot be undone!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, Delete',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/admin/customers/${customerId}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Deleted!',
+                        text: 'Customer has been deleted',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.message || 'Failed to delete customer'
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to delete customer'
+                });
+            });
+        }
+    });
+}
+</script>
+{% endblock %}

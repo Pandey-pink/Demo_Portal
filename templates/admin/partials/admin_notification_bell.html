@@ -1,0 +1,1164 @@
+{% load static %}
+<style>
+    /* ✅ Notification Dropdown System */
+    .admin-notif-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .admin-notif-btn {
+        position: relative;
+        background: transparent;
+        border: 1px solid #e2e8f0;
+        color: #087fc2;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 1.125rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    
+    /* ✅ WebSocket Connection Indicator */
+    #ws-connection-indicator {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        bottom: 8px;
+        right: 8px;
+        transition: all 0.3s ease;
+        pointer-events: none;
+    }
+
+    #ws-connection-indicator.connected {
+        background: #10b981;
+        box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+        animation: pulse-connected 2s ease-in-out infinite;
+    }
+
+    #ws-connection-indicator.disconnected {
+        background: #ef4444;
+        box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+    }
+
+    @keyframes pulse-connected {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+    }
+
+    .admin-notif-btn:hover {
+        background: rgba(8, 127, 194, 0.1);
+        border-color: #087fc2;
+        transform: translateY(-1px);
+    }
+    
+    .admin-notif-btn:active {
+        transform: translateY(0);
+        background: rgba(8, 127, 194, 0.15);
+    }
+    
+    .admin-notif-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 2px 6px;
+        font-size: 10px;
+        font-weight: bold;
+        min-width: 18px;
+        text-align: center;
+        display: none;
+        box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+        animation: pulse-badge 2s ease-in-out infinite;
+        pointer-events: none;
+    }
+    
+    @keyframes pulse-badge {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+    
+    .admin-notif-badge.show {
+        display: block !important;
+    }
+    
+    /* ✅ Dropdown Positioning */
+    .admin-notif-dropdown-menu {
+        display: none;
+        position: fixed !important;
+        top: 70px !important;
+        right: 20px !important;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 
+                    0 10px 10px -5px rgba(0, 0, 0, 0.15),
+                    0 0 0 1px rgba(0, 0, 0, 0.05);
+        width: 400px;
+        max-height: calc(100vh - 90px);
+        overflow: hidden;
+        z-index: 999999 !important;
+        animation: slideDown 0.2s ease-out;
+        transform-origin: top right;
+    }
+    
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+    
+    .admin-notif-dropdown-menu.show {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+    
+    .admin-notif-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    .admin-notif-header h6 {
+        margin: 0;
+        font-weight: 700;
+        color: #1f2937;
+        font-size: 1rem;
+        letter-spacing: -0.025em;
+    }
+    
+    .admin-notif-mark-all {
+        background: transparent;
+        border: none;
+        color: #087fc2;
+        cursor: pointer;
+        font-size: 0.875rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        transition: all 0.2s ease;
+        font-weight: 500;
+    }
+    
+    .admin-notif-mark-all:hover {
+        background: rgba(8, 127, 194, 0.1);
+        transform: translateX(-2px);
+    }
+    
+    .admin-notif-list {
+        max-height: calc(100vh - 250px);
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    
+    .admin-notif-list::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .admin-notif-list::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+    
+    .admin-notif-list::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+    }
+    
+    .admin-notif-list::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+    
+    .admin-notif-item {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #f1f5f9;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: block;
+        color: inherit;
+    }
+    
+    .admin-notif-item:hover {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        text-decoration: none;
+        transform: translateX(4px);
+    }
+    
+    .admin-notif-item.unread {
+        background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+        border-left: 3px solid #087fc2;
+    }
+    
+    .admin-notif-item.unread:hover {
+        background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    }
+    
+    .admin-notif-item-content {
+        display: flex;
+        gap: 0.875rem;
+        align-items: start;
+    }
+    
+    .admin-notif-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.125rem;
+        flex-shrink: 0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        color: white;
+    }
+    
+    .admin-notif-icon.customer { 
+        background: linear-gradient(135deg, #087fc2 0%, #0669a0 100%);
+    }
+    .admin-notif-icon.demo { 
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+    .admin-notif-icon.enquiry { 
+        background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    }
+    .admin-notif-icon.milestone { 
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    .admin-notif-icon.cancellation { 
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    }
+    
+    .admin-notif-text {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .admin-notif-title {
+        font-weight: 600;
+        color: #1f2937;
+        font-size: 0.875rem;
+        margin-bottom: 0.25rem;
+        line-height: 1.4;
+    }
+    
+    .admin-notif-message {
+        color: #4b5563;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        margin-bottom: 0.375rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    
+    .admin-notif-time {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    
+    .admin-notif-footer {
+        padding: 0.875rem 1.25rem;
+        text-align: center;
+        border-top: 1px solid #e2e8f0;
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        position: sticky;
+        bottom: 0;
+    }
+    
+    .admin-notif-view-all {
+        color: #087fc2;
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.75rem;
+        border-radius: 0.5rem;
+    }
+    
+    .admin-notif-view-all:hover {
+        background: rgba(8, 127, 194, 0.1);
+        transform: translateY(-1px);
+    }
+    
+    .admin-notif-empty {
+        padding: 3rem 1.5rem;
+        text-align: center;
+        color: #9ca3af;
+    }
+    
+    .admin-notif-empty-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .admin-notif-empty-text {
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+    
+    .admin-notif-backdrop {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.1);
+        z-index: 999998;
+        backdrop-filter: blur(2px);
+    }
+    
+    .admin-notif-backdrop.show {
+        display: block;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .admin-notif-dropdown-menu {
+            width: 90vw;
+            max-width: 400px;
+            right: 5vw !important;
+            left: 5vw !important;
+            margin: 0 auto;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .admin-notif-dropdown-menu {
+            width: calc(100vw - 20px);
+            right: 10px !important;
+            left: 10px !important;
+            top: 60px !important;
+        }
+    }
+</style>
+
+<!-- ✅ WebSocket Real-time Notifications - INLINE VERSION -->
+<script>
+(function() {
+    console.log('🔌 [ADMIN] WebSocket Notification System Loading...');
+    
+    let notificationWS = null;
+    let reconnectAttempts = 0;
+    const MAX_RECONNECT_ATTEMPTS = 5;
+    const RECONNECT_DELAY = 3000;
+    let heartbeatInterval = null;
+    let isConnecting = false;
+    let audioContextUnlocked = false;
+    
+    // ============================================
+    // Audio Context Unlock
+    // ============================================
+    
+    function unlockAudioContext() {
+        if (audioContextUnlocked) return;
+        
+        try {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            audioContext.resume().then(() => {
+                audioContextUnlocked = true;
+                console.log('🔊 [ADMIN] Audio context unlocked!');
+            });
+        } catch(e) {
+            console.log('⚠️ [ADMIN] Could not unlock audio:', e.message);
+        }
+    }
+    
+    // ============================================
+    // WebSocket Connection
+    // ============================================
+    
+    function initWebSocket() {
+        if (isConnecting || (notificationWS && notificationWS.readyState === WebSocket.OPEN)) {
+            console.log('⚠️ [ADMIN] Already connected or connecting');
+            return;
+        }
+        
+        isConnecting = true;
+        
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/notifications/`;
+        
+        console.log(`🔌 [ADMIN] Connecting to: ${wsUrl}`);
+        
+        try {
+            notificationWS = new WebSocket(wsUrl);
+            
+            notificationWS.onopen = function(event) {
+                console.log('✅ [ADMIN] WebSocket connected!');
+                isConnecting = false;
+                reconnectAttempts = 0;
+                startHeartbeat();
+                updateConnectionStatus(true);
+                showConnectionToast('Real-time notifications enabled', 'success');
+            };
+            
+            notificationWS.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleWSMessage(data);
+                } catch (error) {
+                    console.error('❌ [ADMIN] Parse error:', error);
+                }
+            };
+            
+            notificationWS.onerror = function(error) {
+                console.error('❌ [ADMIN] WebSocket error:', error);
+                isConnecting = false;
+                updateConnectionStatus(false);
+            };
+            
+            notificationWS.onclose = function(event) {
+                console.log(`🔌 [ADMIN] WebSocket closed (Code: ${event.code})`);
+                isConnecting = false;
+                stopHeartbeat();
+                updateConnectionStatus(false);
+                
+                if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                    reconnectAttempts++;
+                    const delay = RECONNECT_DELAY * reconnectAttempts;
+                    console.log(`🔄 [ADMIN] Reconnecting in ${delay/1000}s... (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+                    
+                    setTimeout(() => {
+                        initWebSocket();
+                    }, delay);
+                } else {
+                    console.error('❌ [ADMIN] Max reconnect attempts reached');
+                    showConnectionToast('Disconnected - Please refresh page', 'error');
+                }
+            };
+            
+        } catch (error) {
+            console.error('❌ [ADMIN] Failed to create WebSocket:', error);
+            isConnecting = false;
+            updateConnectionStatus(false);
+        }
+    }
+    
+    function handleWSMessage(data) {
+        console.log('📨 [ADMIN] Received:', data.type);
+        
+        switch(data.type) {
+            case 'connection_established':
+                console.log(`✅ [ADMIN] Connected as ${data.user_type} (ID: ${data.user_id})`);
+                console.log(`📋 [ADMIN] Groups:`, data.groups);
+                updateUnreadBadge(data.unread_count);
+                break;
+            
+            case 'new_notification':
+                console.log('🔔 [ADMIN] NEW NOTIFICATION:', data.notification.title);
+                handleNewNotification(data.notification);
+                break;
+            
+            case 'unread_count':
+                console.log('🔢 [ADMIN] Unread count update:', data.count);
+                updateUnreadBadge(data.count);
+                break;
+            
+            case 'mark_read_response':
+                console.log('✓ [ADMIN] Mark read response');
+                break;
+            
+            case 'mark_all_read_response':
+                console.log(`✓ [ADMIN] Mark all read: ${data.count} notifications`);
+                updateUnreadBadge(0);
+                loadNotificationList();
+                break;
+            
+            case 'pong':
+                console.log('💓 [ADMIN] Heartbeat OK');
+                break;
+            
+            default:
+                console.warn('⚠️ [ADMIN] Unknown message type:', data.type);
+        }
+    }
+    
+    function handleNewNotification(notification) {
+        console.log('🎯 [ADMIN] Processing new notification...');
+        
+        // Update badge
+        const badge = document.getElementById('adminNotifBadge');
+        if (badge) {
+            const currentCount = parseInt(badge.textContent || '0');
+            updateUnreadBadge(currentCount + 1);
+        }
+        
+        // ✅ Play sound
+        playNotificationSound();
+        
+        // Show toast
+        showNotificationToast(notification);
+        
+        // Browser notification
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(notification.title, {
+                body: notification.message,
+                icon: '/static/img/logo.png',
+                tag: `notification-${notification.id}`,
+                requireInteraction: false
+            });
+        }
+        
+        // Reload list if dropdown open
+        const menu = document.getElementById('adminNotifMenu');
+        if (menu && menu.classList.contains('show')) {
+            console.log('🔄 [ADMIN] Reloading notifications list...');
+            loadNotificationList();
+        }
+    }
+    
+    // ✅ Sound Function with Audio Context Resume
+    function playNotificationSound() {
+        try {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // ✅ CRITICAL: Resume context (unlock if needed)
+            audioContext.resume().then(() => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+                
+                console.log('🔊 [ADMIN] Notification sound played');
+            }).catch(err => {
+                console.log('🔇 [ADMIN] Audio context suspended:', err.message);
+            });
+            
+        } catch (e) {
+            console.log('🔇 [ADMIN] Sound failed:', e.message);
+        }
+    }
+    
+    function showNotificationToast(notification) {
+        let container = document.getElementById('admin-ws-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'admin-ws-toast-container';
+            container.style.cssText = `
+                position: fixed;
+                top: 80px;
+                right: 20px;
+                z-index: 99999;
+                max-width: 400px;
+            `;
+            document.body.appendChild(container);
+        }
+        
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            background: white;
+            border-left: 4px solid #087fc2;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            margin-bottom: 10px;
+            cursor: pointer;
+            animation: slideInRight 0.3s ease-out;
+        `;
+        
+        toast.innerHTML = `
+            <div style="font-weight: 600; color: #1f2937; margin-bottom: 5px; display: flex; align-items: center;">
+                <span style="font-size: 1.2em; margin-right: 8px;">🔔</span>
+                ${escapeHtml(notification.title)}
+            </div>
+            <div style="font-size: 0.875rem; color: #6b7280;">
+                ${escapeHtml(notification.message.substring(0, 100))}${notification.message.length > 100 ? '...' : ''}
+            </div>
+        `;
+        
+        container.appendChild(toast);
+        
+        toast.addEventListener('click', () => {
+            if (notification.link) {
+                window.location.href = notification.link;
+            }
+            toast.remove();
+        });
+        
+        setTimeout(() => {
+            toast.style.animation = 'slideOutRight 0.3s ease-out';
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    }
+    
+    function showConnectionToast(message, type) {
+        const colors = {
+            success: '#10b981',
+            error: '#ef4444',
+            info: '#087fc2'
+        };
+        
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: ${colors[type] || colors.info};
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 99999;
+            font-weight: 500;
+            font-size: 0.875rem;
+            animation: slideInRight 0.3s ease-out;
+        `;
+        toast.textContent = message;
+        
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.style.animation = 'slideOutRight 0.3s ease-out';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+    
+    function updateConnectionStatus(isConnected) {
+        const indicator = document.getElementById('ws-connection-indicator');
+        if (!indicator) return;
+        
+        if (isConnected) {
+            indicator.classList.remove('disconnected');
+            indicator.classList.add('connected');
+            indicator.title = 'Real-time connected';
+            console.log('🟢 [ADMIN] Indicator: Connected');
+        } else {
+            indicator.classList.remove('connected');
+            indicator.classList.add('disconnected');
+            indicator.title = 'Disconnected';
+            console.log('🔴 [ADMIN] Indicator: Disconnected');
+        }
+    }
+    
+    function updateUnreadBadge(count) {
+        const badge = document.getElementById('adminNotifBadge');
+        if (!badge) return;
+        
+        console.log(`🔢 [ADMIN] Updating badge: ${count}`);
+        
+        if (count > 0) {
+            badge.textContent = count > 99 ? '99+' : count;
+            badge.classList.add('show');
+            badge.style.display = 'block';
+        } else {
+            badge.classList.remove('show');
+            badge.style.display = 'none';
+        }
+    }
+    
+    function loadNotificationList() {
+        const list = document.getElementById('adminNotifList');
+        if (list) {
+            console.log('📋 [ADMIN] Reloading notification list via API...');
+            if (typeof loadNotifications === 'function') {
+                loadNotifications();
+            }
+        }
+    }
+    
+    function startHeartbeat() {
+        heartbeatInterval = setInterval(() => {
+            if (notificationWS && notificationWS.readyState === WebSocket.OPEN) {
+                notificationWS.send(JSON.stringify({ action: 'ping' }));
+            }
+        }, 30000);
+    }
+    
+    function stopHeartbeat() {
+        if (heartbeatInterval) {
+            clearInterval(heartbeatInterval);
+            heartbeatInterval = null;
+        }
+    }
+    
+    window.markNotificationAsRead = function(notificationId) {
+        if (notificationWS && notificationWS.readyState === WebSocket.OPEN) {
+            notificationWS.send(JSON.stringify({
+                action: 'mark_read',
+                notification_id: notificationId
+            }));
+        }
+    };
+    
+    window.markAllNotificationsAsRead = function() {
+        if (notificationWS && notificationWS.readyState === WebSocket.OPEN) {
+            notificationWS.send(JSON.stringify({
+                action: 'mark_all_read'
+            }));
+        }
+    };
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // ============================================
+    // Initialize on Page Load
+    // ============================================
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🚀 [ADMIN] Initializing WebSocket...');
+        initWebSocket();
+        
+        // Request browser notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission().then(permission => {
+                console.log('📢 [ADMIN] Notification permission:', permission);
+            });
+        }
+        
+        // ✅ CRITICAL: Unlock audio on first user interaction
+        document.addEventListener('click', unlockAudioContext, { once: true });
+        document.addEventListener('keydown', unlockAudioContext, { once: true });
+        console.log('🔊 [ADMIN] Audio will unlock on first click/key press');
+        
+        // Hook mark all button
+        const markAllBtn = document.getElementById('adminMarkAllBtn');
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (notificationWS && notificationWS.readyState === WebSocket.OPEN) {
+                    console.log('✔️ [ADMIN] Marking all as read via WebSocket...');
+                    window.markAllNotificationsAsRead();
+                }
+            });
+        }
+        
+        console.log('✅ [ADMIN] WebSocket notification system ready!');
+    });
+    
+})();
+</script>
+
+<style>
+@keyframes slideInRight {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+}
+</style>
+
+<!-- Backdrop for visual separation -->
+<div class="admin-notif-backdrop" id="adminNotifBackdrop"></div>
+
+<div class="admin-notif-dropdown">
+    <button class="admin-notif-btn" id="adminNotifBtn" type="button" aria-label="Notifications">
+        <i class="fas fa-bell"></i>
+        <span class="admin-notif-badge" id="adminNotifBadge">0</span>
+        <span id="ws-connection-indicator" class="disconnected" title="WebSocket disconnected"></span>
+    </button>
+    
+    <div class="admin-notif-dropdown-menu" id="adminNotifMenu">
+        <div class="admin-notif-header">
+            <h6><i class="fas fa-bell me-2"></i>Notifications</h6>
+            <button class="admin-notif-mark-all" id="adminMarkAllBtn" title="Mark all as read">
+                <i class="fas fa-check-double me-1"></i>Mark all read
+            </button>
+        </div>
+        
+        <div class="admin-notif-list" id="adminNotifList">
+            <div class="admin-notif-empty">
+                <div class="admin-notif-empty-icon">
+                    <i class="fas fa-bell-slash"></i>
+                </div>
+                <div class="admin-notif-empty-text">Loading notifications...</div>
+            </div>
+        </div>
+        
+        <div class="admin-notif-footer">
+            <a href="{% url 'notifications:admin_notifications' %}" class="admin-notif-view-all">
+                <i class="fas fa-list-ul me-1"></i>View All Notifications
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    console.log('🔔 Notification Bell Script Loading...');
+    
+    const btn = document.getElementById('adminNotifBtn');
+    const menu = document.getElementById('adminNotifMenu');
+    const badge = document.getElementById('adminNotifBadge');
+    const list = document.getElementById('adminNotifList');
+    const markAllBtn = document.getElementById('adminMarkAllBtn');
+    const backdrop = document.getElementById('adminNotifBackdrop');
+    
+    console.log('✅ Elements found:', {
+        btn: !!btn,
+        menu: !!menu,
+        badge: !!badge,
+        list: !!list,
+        markAllBtn: !!markAllBtn,
+        backdrop: !!backdrop
+    });
+    
+    const API_URLS = {
+        unreadCount: "{% url 'notifications:api_admin_unread_count' %}",
+        list: "{% url 'notifications:api_admin_list' %}",
+        markRead: "{% url 'notifications:api_admin_mark_read' 0 %}".replace('/0/', '/{id}/'),
+        markAllRead: "{% url 'notifications:api_admin_mark_all_read' %}",
+        fallback: "{% url 'notifications:admin_notifications' %}"
+    };
+    
+    console.log('📡 API URLs configured:', API_URLS);
+    
+    if (btn) {
+        btn.addEventListener('click', function(e) {
+            console.log('🖱️ Bell icon clicked!');
+            e.stopPropagation();
+            e.preventDefault();
+            
+            const isOpen = menu.classList.contains('show');
+            console.log('📂 Current state:', isOpen ? 'OPEN' : 'CLOSED');
+            
+            if (isOpen) {
+                closeDropdown();
+            } else {
+                openDropdown();
+            }
+        });
+    }
+    
+    function openDropdown() {
+        menu.classList.add('show');
+        backdrop.classList.add('show');
+        console.log('📂 New state: OPEN');
+        loadNotifications();
+    }
+    
+    function closeDropdown() {
+        menu.classList.remove('show');
+        backdrop.classList.remove('show');
+        console.log('📂 New state: CLOSED');
+    }
+    
+    if (backdrop) {
+        backdrop.addEventListener('click', closeDropdown);
+    }
+    
+    document.addEventListener('click', function(e) {
+        if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+            if (menu.classList.contains('show')) {
+                console.log('🚪 Closing dropdown (outside click)');
+                closeDropdown();
+            }
+        }
+    });
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && menu.classList.contains('show')) {
+            console.log('🚪 Closing dropdown (ESC key)');
+            closeDropdown();
+        }
+    });
+    
+    function loadUnreadCount() {
+        console.log('📊 Loading unread count...');
+        
+        fetch(API_URLS.unreadCount, {
+            headers: { 
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        })
+        .then(r => {
+            console.log('📡 Unread count response status:', r.status);
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+        })
+        .then(data => {
+            console.log('✅ Unread count data:', data);
+            
+            if (data && typeof data.count !== 'undefined') {
+                const count = parseInt(data.count) || 0;
+                console.log(`🔢 Badge count: ${count}`);
+                
+                if (count > 0) {
+                    badge.textContent = count > 99 ? '99+' : count;
+                    badge.classList.add('show');
+                    badge.style.display = 'block';
+                    btn.setAttribute('aria-label', `${count} unread notifications`);
+                    console.log('✅ Badge updated and shown');
+                } else {
+                    badge.classList.remove('show');
+                    badge.style.display = 'none';
+                    btn.setAttribute('aria-label', 'No unread notifications');
+                    console.log('ℹ️ No unread notifications, badge hidden');
+                }
+            } else {
+                console.warn('⚠️ Invalid response format:', data);
+            }
+        })
+        .catch(err => {
+            console.error('❌ Error loading unread count:', err);
+            badge.classList.remove('show');
+            badge.style.display = 'none';
+        });
+    }
+    
+    function loadNotifications() {
+        console.log('📋 Loading notification list...');
+        
+        list.innerHTML = `
+            <div class="admin-notif-empty">
+                <div class="admin-notif-empty-icon">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <div class="admin-notif-empty-text">Loading notifications...</div>
+            </div>
+        `;
+        
+        fetch(API_URLS.list + '?limit=10', {
+            headers: { 
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        })
+        .then(r => {
+            console.log('📡 Notification list response status:', r.status);
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+        })
+        .then(data => {
+            console.log('✅ Notification list data:', data);
+            
+            const notifications = data.notifications || [];
+            console.log(`📬 Found ${notifications.length} notifications`);
+            
+            if (notifications.length > 0) {
+                renderNotifications(notifications);
+            } else {
+                list.innerHTML = `
+                    <div class="admin-notif-empty">
+                        <div class="admin-notif-empty-icon">
+                            <i class="fas fa-inbox"></i>
+                        </div>
+                        <div class="admin-notif-empty-text">No notifications yet</div>
+                    </div>
+                `;
+            }
+        })
+        .catch(err => {
+            console.error('❌ Error loading notifications:', err);
+            list.innerHTML = `
+                <div class="admin-notif-empty">
+                    <div class="admin-notif-empty-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="admin-notif-empty-text">Error loading notifications</div>
+                </div>
+            `;
+        });
+    }
+    
+    function renderNotifications(notifications) {
+        console.log('🎨 Rendering notifications...');
+        
+        list.innerHTML = notifications.map(n => {
+            const iconClass = getIconClass(n.notification_type);
+            const iconEmoji = getIconEmoji(n.notification_type);
+            const redirectUrl = n.link || API_URLS.fallback;
+            
+            return `
+                <a href="${redirectUrl}" class="admin-notif-item ${n.is_read ? '' : 'unread'}" 
+                   data-id="${n.id}" 
+                   data-url="${redirectUrl}">
+                    <div class="admin-notif-item-content">
+                        <div class="admin-notif-icon ${iconClass}">
+                            ${iconEmoji}
+                        </div>
+                        <div class="admin-notif-text">
+                            <div class="admin-notif-title">${escapeHtml(n.title)}</div>
+                            <div class="admin-notif-message">${escapeHtml(n.message)}</div>
+                            <div class="admin-notif-time">${n.created_at}</div>
+                        </div>
+                    </div>
+                </a>
+            `;
+        }).join('');
+        
+        console.log('✅ Notifications rendered');
+        
+        list.querySelectorAll('.admin-notif-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const id = this.dataset.id;
+                const url = this.dataset.url;
+                console.log(`🖱️ Notification clicked: ID=${id}`);
+                markAsReadAndRedirect(id, url);
+            });
+        });
+    }
+    
+    function markAsReadAndRedirect(id, url) {
+        console.log(`✔️ Marking notification ${id} as read...`);
+        const markReadUrl = API_URLS.markRead.replace('{id}', id);
+        
+        fetch(markReadUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            console.log('✅ Mark as read response:', data);
+            if (data.success) {
+                loadUnreadCount();
+            }
+            window.location.href = url;
+        })
+        .catch(err => {
+            console.error('❌ Error marking as read:', err);
+            window.location.href = url;
+        });
+    }
+    
+    if (markAllBtn) {
+        markAllBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            console.log('✔️ Marking all as read...');
+            
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Marking...';
+            this.disabled = true;
+            
+            fetch(API_URLS.markAllRead, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(r => r.json())
+            .then(data => {
+                console.log('✅ Mark all as read response:', data);
+                if (data.success) {
+                    loadUnreadCount();
+                    loadNotifications();
+                }
+            })
+            .catch(err => console.error('❌ Error marking all as read:', err))
+            .finally(() => {
+                this.innerHTML = originalText;
+                this.disabled = false;
+            });
+        });
+    }
+    
+    function getIconClass(type) {
+        const map = {
+            'new_customer': 'customer',
+            'demo_request': 'demo',
+            'demo_cancellation': 'cancellation',
+            'enquiry': 'enquiry',
+            'milestone': 'milestone',
+            'system_announcement': 'customer'
+        };
+        return map[type] || 'customer';
+    }
+    
+    function getIconEmoji(type) {
+        const map = {
+            'new_customer': '<i class="fas fa-user-plus"></i>',
+            'demo_request': '<i class="fas fa-calendar-check"></i>',
+            'demo_cancellation': '<i class="fas fa-times-circle"></i>',
+            'enquiry': '<i class="fas fa-comment-dots"></i>',
+            'milestone': '<i class="fas fa-trophy"></i>',
+            'system_announcement': '<i class="fas fa-bullhorn"></i>'
+        };
+        return map[type] || '<i class="fas fa-bell"></i>';
+    }
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    console.log('🚀 Initializing notification system...');
+    loadUnreadCount();
+    
+    // ✅ DISABLE old polling - WebSocket handles it now
+    console.log('⏸️ Polling disabled - using WebSocket for real-time updates');
+    
+    console.log('✅ Notification Bell Script Loaded Successfully!');
+})();
+</script>

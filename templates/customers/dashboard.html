@@ -1,0 +1,804 @@
+{% extends 'customers/base.html' %}
+{% load static %}
+
+{% block customer_title %}Dashboard - Customer Portal{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block customer_content %}
+<div class="dashboard-container">
+    <!-- Welcome Section -->
+    {% comment %} <div class="customer-card mb-4">
+        <div class="customer-card-body p-4" style="background: linear-gradient(135deg, #087fc2 0%, #0669a0 100%); color: white; border-radius: var(--radius-lg);">
+            <h1 style="font-size: var(--font-3xl); font-weight: 700; margin-bottom: 0.5rem;">
+                Welcome back, {{ user.first_name }}!
+            </h1>
+            <p style="font-size: var(--font-md); opacity: 0.95; margin: 0;">
+                Explore our demo library and grow your business with CHRP India solutions.
+            </p>
+        </div>
+    </div> {% endcomment %}
+
+    <!-- Stats Overview -->
+    {% comment %} <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(8, 127, 194, 0.1); color: var(--primary-color);">
+                    <i class="fas fa-video"></i>
+                </div>
+                <div class="stat-value">{{ stats.demos_watched }}</div>
+                <div class="stat-label">Demos Watched</div>
+            </div>
+        </div>
+        
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--success-color);">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-value">{{ stats.demo_requests }}</div>
+                <div class="stat-label">Demo Requests</div>
+            </div>
+        </div>
+        
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: var(--warning-color);">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <div class="stat-value">{{ stats.enquiries_sent }}</div>
+                <div class="stat-label">Enquiries Sent</div>
+            </div>
+        </div>
+        
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: var(--danger-color);">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div class="stat-value">{{ stats.notifications }}</div>
+                <div class="stat-label">Notifications</div>
+            </div>
+        </div>
+    </div> {% endcomment %}
+
+    <!-- Featured Demos Header with Category Filter -->
+    <div class="customer-card mb-4">
+        <div class="customer-card-header d-flex justify-content-between align-items-center">
+            <h2 class="customer-card-title mb-0">
+                <i class="fas fa-star"></i>
+                Featured Demos
+            </h2>
+            <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'customers:browse_demos' %}" class="btn btn-outline-primary btn-sm">
+                    View All <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+                <!-- Category Filter Dropdown -->
+                <div class="category-filter">
+                    <select id="categoryFilter" class="form-select form-select-sm">
+                        <option value="">All Categories</option>
+                        {% for category in all_business_categories %}
+                            <option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Demos Grid (Browse Style) -->
+    {% if featured_demos %}
+        <div class="demos-grid">
+            {% for demo in featured_demos %}
+                <div class="demo-card">
+                    <!-- ✅ UPDATED: Demo Thumbnail - Now Clickable -->
+                    <a href="{% url 'customers:demo_detail' demo.slug %}{% if demo.file_type == 'video' %}?autoplay=1{% endif %}" class="demo-thumbnail-link">
+                        <div class="demo-thumbnail">
+                            {% if demo.thumbnail %}
+                                <img src="{{ demo.thumbnail.url }}" alt="{{ demo.title }}" class="demo-thumbnail-img">
+                            {% elif demo.file_type == 'video' and demo.video_file %}
+                                <!-- ✅ NEW: Show video preview when thumbnail is missing for video type -->
+                                <video class="demo-thumbnail-img video-preview" muted loop playsinline preload="metadata">
+                                    <source src="{{ demo.video_file.url }}" type="video/mp4">
+                                </video>
+                                <div class="video-preview-overlay">
+                                    <i class="fas fa-play-circle"></i>
+                                </div>
+                            {% else %}
+                                <div class="demo-thumbnail-placeholder">
+                                    <i class="fas fa-{% if demo.file_type == 'webgl' %}cube{% elif demo.file_type == 'lms' %}graduation-cap{% else %}video{% endif %}"></i>
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Demo Type Badge -->
+                            {% comment %} <div class="demo-type-badge">
+                                {% if demo.file_type == 'video' %}
+                                    <span class="badge bg-primary">
+                                        <i class="fas fa-play-circle me-1"></i>Video
+                                    </span>
+                                {% elif demo.file_type == 'webgl' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-cube me-1"></i>WebGL
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-window-maximize me-1"></i>Demo
+                                    </span>
+                                {% endif %}
+                            </div> {% endcomment %}
+                            
+                            <!-- Watermark -->
+                            <div class="demo-watermark">{{ user.email }}</div>
+                        </div>
+                    </a>
+                    
+                    <!-- Demo Info -->
+                    <div class="demo-card-body">
+                        <h3 class="demo-title">{{ demo.title }}</h3>
+                        
+                        {% if demo.description %}
+                            <p class="demo-description">{{ demo.description|truncatewords:15 }}</p>
+                        {% endif %}
+                        
+                        <!-- Demo Meta -->
+                        <div class="demo-meta">
+                            <div class="demo-stats">
+                                <span class="demo-stat-item" title="Views">
+                                    <i class="fas fa-eye"></i>
+                                    <span>{{ demo.views_count }}</span>
+                                </span>
+                                <span class="demo-stat-item" title="Likes">
+                                    <i class="fas fa-heart"></i>
+                                    <span>{{ demo.likes_count }}</span>
+                                </span>
+                            </div>
+                            
+                            <div class="demo-category">
+                                {% with demo.target_business_categories.first as first_category %}
+                                    {% if first_category %}
+                                        {{ first_category.name }}
+                                 
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
+                        </div>
+                        
+                        <!-- Demo Actions -->
+                        <div class="demo-actions">
+                            {# ✅ ALL DEMO TYPES NOW GO TO demo_detail VIEW WITH AUTOPLAY #}
+                            <a href="{% url 'customers:demo_detail' demo.slug %}{% if demo.file_type == 'video' %}?autoplay=1{% endif %}" class="btn btn-primary btn-sm w-100">
+                                {% if demo.file_type == 'video' %}
+                                    <i class="fas fa-play me-1"></i>View Demo
+                                {% elif demo.file_type == 'webgl' %}
+                                    <i class="fas fa-cube me-1"></i>View Demo
+                                {% elif demo.file_type == 'lms' %}
+                                    <i class="fas fa-graduation-cap me-1"></i>View Demo
+                                {% else %}
+                                    <i class="fas fa-eye me-1"></i>View Demo
+                                {% endif %}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="pagination-container mt-4">
+                <nav aria-label="Featured demos pagination">
+                    <ul class="pagination justify-content-center flex-wrap">
+                        <!-- First Page -->
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page=1" title="First page">
+                                    <i class="fas fa-angle-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ page_obj.previous_page_number }}" title="Previous page">
+                                    <i class="fas fa-angle-left"></i>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link"><i class="fas fa-angle-double-left"></i></span>
+                            </li>
+                            <li class="page-item disabled">
+                                <span class="page-link"><i class="fas fa-angle-left"></i></span>
+                            </li>
+                        {% endif %}
+                        
+                        <!-- Page Numbers -->
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <!-- Next & Last -->
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ page_obj.next_page_number }}" title="Next page">
+                                    <i class="fas fa-angle-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ page_obj.paginator.num_pages }}" title="Last page">
+                                    <i class="fas fa-angle-double-right"></i>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link"><i class="fas fa-angle-right"></i></span>
+                            </li>
+                            <li class="page-item disabled">
+                                <span class="page-link"><i class="fas fa-angle-double-right"></i></span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                
+                <!-- Page Info -->
+                <div class="page-info text-center mt-2">
+                    <span class="page-info-text">
+                        Page <strong>{{ page_obj.number }}</strong> of <strong>{{ page_obj.paginator.num_pages }}</strong>
+                    </span>
+                    {% if request.GET.category %}
+                        <span class="text-muted ms-2">
+                            (Filtered by category)
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    {% else %}
+        <!-- No Demos Found -->
+        <div class="customer-card text-center py-5">
+            <div class="no-demos-message">
+                <i class="fas fa-video-slash fa-3x text-muted mb-3"></i>
+                <h3 class="text-muted">No Featured Demos Available</h3>
+                <p class="text-muted">
+                    {% if request.GET.category %}
+                        No demos found in this category. Try selecting a different category.
+                    {% else %}
+                        Check back later for featured content.
+                    {% endif %}
+                </p>
+                {% if request.GET.category %}
+                    <a href="{% url 'customers:dashboard' %}" class="btn btn-outline-primary mt-3 me-2">
+                        <i class="fas fa-times me-1"></i>Clear Filter
+                    </a>
+                {% endif %}
+                <a href="{% url 'customers:browse_demos' %}" class="btn btn-primary mt-3">
+                    <i class="fas fa-search me-1"></i>Browse All Demos
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    /* Dashboard Container */
+    .dashboard-container {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Security Protection */
+    body {
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+
+    img, video {
+        -webkit-user-drag: none;
+        pointer-events: none;
+    }
+
+    /* Category Filter */
+    .category-filter {
+        min-width: 200px;
+    }
+
+    .category-filter .form-select {
+        border-radius: var(--radius-md);
+        border: 1px solid var(--gray-300);
+        font-size: var(--font-sm);
+        padding: 0.375rem 2rem 0.375rem 0.75rem;
+        background-color: white;
+        transition: all 0.2s ease;
+    }
+
+    .category-filter .form-select:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(8, 127, 194, 0.15);
+    }
+
+    .category-filter .form-select:hover {
+        border-color: var(--primary-color);
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        background: white;
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+        box-shadow: var(--shadow-sm);
+        transition: all 0.3s ease;
+        text-align: center;
+        height: 100%;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin: 0 auto 0.75rem;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--dark-color);
+        margin-bottom: 0.25rem;
+        line-height: 1;
+    }
+
+    .stat-label {
+        font-size: var(--font-sm);
+        color: var(--gray-600);
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    /* Demos Grid - Same as Browse Demos */
+    .demos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+    }
+
+    /* Demo Card - Exact Browse Style */
+    .demo-card {
+        background: white;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-sm);
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        border: 1px solid var(--gray-200);
+    }
+
+    .demo-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-md);
+    }
+
+    /* ✅ NEW: Clickable Thumbnail Link */
+    .demo-thumbnail-link {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .demo-thumbnail-link:hover .demo-thumbnail {
+        opacity: 0.95;
+    }
+
+    /* Demo Thumbnail */
+    .demo-thumbnail {
+        position: relative;
+        width: 100%;
+        padding-top: 56.25%; /* 16:9 Aspect Ratio */
+        background: var(--gray-200);
+        overflow: hidden;
+    }
+
+    .demo-thumbnail-img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .demo-thumbnail-link:hover .demo-thumbnail-img {
+        transform: scale(1.05);
+    }
+
+    /* ✅ NEW: Video Preview Styles */
+    .demo-thumbnail video.video-preview {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background: #000;
+    }
+
+    .video-preview-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.3);
+        pointer-events: none;
+        transition: all 0.3s ease;
+        z-index: 2;
+    }
+
+    .video-preview-overlay i {
+        font-size: 3.5rem;
+        color: white;
+        opacity: 0.9;
+        transition: all 0.3s ease;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .demo-thumbnail-link:hover .video-preview-overlay {
+        background: rgba(0, 0, 0, 0.1);
+    }
+
+    .demo-thumbnail-link:hover .video-preview-overlay i {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+
+    .demo-thumbnail-placeholder {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, var(--gray-200) 0%, var(--gray-300) 100%);
+    }
+
+    .demo-thumbnail-placeholder i {
+        font-size: 3rem;
+        color: var(--gray-400);
+    }
+
+    /* Watermark */
+    .demo-watermark {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-45deg);
+        font-size: 0.65rem;
+        color: rgba(255, 255, 255, 0.15);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        pointer-events: none;
+        z-index: 5;
+        white-space: nowrap;
+    }
+
+    /* Badges on Thumbnail */
+    .demo-type-badge {
+        position: absolute;
+        top: 0.5rem;
+        left: 0.5rem;
+        z-index: 10;
+    }
+
+    .demo-type-badge .badge {
+        font-size: var(--font-xs);
+        font-weight: 600;
+        padding: 0.3rem 0.6rem;
+    }
+
+    /* Demo Card Body */
+    .demo-card-body {
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+
+    .demo-title {
+        font-size: var(--font-lg);
+        font-weight: 700;
+        color: var(--dark-color);
+        margin: 0 0 0.5rem 0;
+        line-height: 1.3;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 2.6em;
+    }
+
+    .demo-description {
+        font-size: var(--font-sm);
+        color: var(--gray-600);
+        line-height: 1.5;
+        margin-bottom: 0.75rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        flex-grow: 1;
+    }
+
+    /* Demo Meta */
+    .demo-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--gray-200);
+        margin-bottom: 0.75rem;
+    }
+
+    .demo-stats {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .demo-stat-item {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: var(--font-sm);
+        color: var(--gray-600);
+    }
+
+    .demo-stat-item i {
+        color: var(--primary-color);
+        font-size: var(--font-sm);
+    }
+
+    .demo-category {
+        font-size: var(--font-xs);
+        color: var(--primary-color);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    /* Demo Actions */
+    .demo-actions {
+        margin-top: auto;
+    }
+
+    .demo-actions .btn {
+        font-size: var(--font-sm);
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+    }
+
+    /* Pagination */
+    .pagination-container {
+        background: white;
+        padding: 1.25rem;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .pagination .page-link {
+        font-size: var(--font-sm);
+        padding: 0.5rem 0.75rem;
+        color: var(--primary-color);
+        border: 1px solid var(--gray-300);
+        margin: 0 0.15rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: white;
+    }
+
+    .page-info-text {
+        font-size: var(--font-sm);
+        color: var(--gray-600);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .demos-grid {
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 1rem;
+        }
+
+        .category-filter {
+            min-width: 180px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stat-card {
+            padding: 1rem;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 1.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+        }
+
+        .stat-label {
+            font-size: var(--font-xs);
+        }
+
+        .demos-grid {
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        }
+
+        .demo-card-body {
+            padding: 0.875rem;
+        }
+
+        .demo-title {
+            font-size: var(--font-md);
+        }
+
+        .demo-description {
+            font-size: var(--font-xs);
+        }
+
+        .customer-card-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: stretch !important;
+        }
+
+        .customer-card-header > div {
+            width: 100%;
+        }
+
+        .category-filter {
+            min-width: 100%;
+        }
+
+        .category-filter .form-select {
+            width: 100%;
+        }
+
+        /* ✅ Smaller play icon on mobile */
+        .video-preview-overlay i {
+            font-size: 2.5rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .demos-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .stat-card {
+            padding: 0.875rem;
+        }
+
+        /* ✅ Even smaller play icon on very small screens */
+        .video-preview-overlay i {
+            font-size: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block customer_extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🎬 Dashboard: Initializing...');
+    
+    // Security Protection
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', function(e) {
+        if (e.keyCode === 123 || (e.ctrlKey && e.shiftKey && e.keyCode === 73) ||
+            (e.ctrlKey && e.shiftKey && e.keyCode === 74) || (e.ctrlKey && e.keyCode === 85) ||
+            (e.ctrlKey && e.keyCode === 83) || (e.ctrlKey && e.keyCode === 67) || e.keyCode === 44) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', e => e.preventDefault());
+    document.addEventListener('copy', e => e.preventDefault());
+    window.addEventListener('blur', () => document.body.style.filter = 'blur(5px)');
+    window.addEventListener('focus', () => document.body.style.filter = 'none');
+
+    // Category Filter Handler
+    const categoryFilter = document.getElementById('categoryFilter');
+    if (categoryFilter) {
+        categoryFilter.addEventListener('change', function() {
+            const selectedCategory = this.value;
+            const url = new URL(window.location.href);
+            
+            if (selectedCategory) {
+                url.searchParams.set('category', selectedCategory);
+            } else {
+                url.searchParams.delete('category');
+            }
+            
+            // Reset to page 1 when changing category
+            url.searchParams.delete('page');
+            
+            window.location.href = url.toString();
+        });
+    }
+
+    // ✅ NEW: Video Preview Hover Effects
+    console.log('🎬 Initializing video preview hover effects...');
+    
+    const videoCards = document.querySelectorAll('.demo-card');
+    
+    videoCards.forEach(card => {
+        const video = card.querySelector('video.video-preview');
+        const thumbnailLink = card.querySelector('.demo-thumbnail-link');
+        
+        if (video && thumbnailLink) {
+            console.log('📹 Video preview found in card');
+            
+            // Play on hover (but not when clicking)
+            let isHovering = false;
+            
+            thumbnailLink.addEventListener('mouseenter', function() {
+                console.log('▶️ Playing video preview on hover');
+                isHovering = true;
+                video.play().catch(err => {
+                    console.warn('⚠️ Video preview autoplay blocked:', err);
+                });
+            });
+            
+            // Pause on hover out
+            thumbnailLink.addEventListener('mouseleave', function() {
+                console.log('⏸️ Pausing video preview');
+                isHovering = false;
+                video.pause();
+                video.currentTime = 0; // Reset to start
+            });
+            
+            // Prevent video interference when clicking to navigate
+            thumbnailLink.addEventListener('click', function(e) {
+                console.log('👆 Thumbnail clicked - navigating to demo detail');
+                // Let the link work normally
+                // Video will stop when page navigates
+            });
+        }
+    });
+    
+    console.log('✅ Video preview effects initialized');
+    console.log('✅ Dashboard fully initialized');
+});
+</script>
+{% endblock %}
